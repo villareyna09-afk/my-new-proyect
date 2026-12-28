@@ -2,34 +2,52 @@
 Es para el uso del despeje en matemática y física
 # DespejeTutor IA
 Proyecto del curso de IA en desarrollo
+import math
 
-## Resumen
-Asistente educativo que identifica en qué paso de un despeje algebraico falla un estudiante y sugiere ejercicios focalizados para reforzar conceptos básicos sin depender de conexión constante.
 
-## Antecedentes
-En cursos introductorios y de nivelación, muchos estudiantes entienden la teoría pero se atascan en pasos mecánicos (signos, fracciones o inversos multiplicativos).
-- Dificultad para detectar si el error es conceptual o de cálculo.
-- Retroalimentación tardía cuando se estudian guías por cuenta propia.
-- Motivación: ofrecer pistas paso a paso que expliquen el *porqué* de cada transformación.
+def sigmoid(z: float) -> float:
+    return 1.0 / (1.0 + math.exp(-z))
 
-## ¿Cómo se utiliza?
-1. El estudiante ingresa su intento de despeje o responde una breve serie de ejercicios diagnósticos.
-2. El prototipo compara el patrón de error frente a casos etiquetados y estima el nivel de dominio por tema.
-3. Muestra un mensaje de refuerzo y el siguiente ejercicio recomendado.
 
-## Fuentes de datos y técnicas de IA
-- **Datos:** bancos de ejercicios de álgebra básica, registros anonimizados de errores frecuentes y etiquetas creadas por docentes.
-- **Técnicas:** clasificación supervisada ligera (p. ej., regresión logística o similitud por características/vecinos cercanos) combinada con reglas verificables de álgebra simbólica.
+def diagnosticar_estudiante(
+    errores_signo: int,
+    errores_fraccion: int,
+    intentos_sin_pista: int,
+    tiempo_prom_seg: float,
+) -> dict:
+    # Pesos ilustrativos (ajustables con datos reales de práctica)
+    sesgo = -2.2
+    z = (
+        sesgo
+        + 0.95 * errores_signo
+        + 0.80 * errores_fraccion
+        + 0.35 * intentos_sin_pista
+        + 0.015 * tiempo_prom_seg
+    )
+    prob_refuerzo = sigmoid(z)
 
-## Desafíos
-- No sustituye la asesoría docente ni evalúa redacción o demostraciones abiertas.
-- Riesgo de sobreajustar el diagnóstico si hay pocos ejemplos de un tipo de error.
-- Privacidad: no almacenar datos personales ni identificadores de estudiantes en el repositorio público.
+    if errores_signo >= errores_fraccion and errores_signo > 0:
+        foco = "Cambio de signo y transposición de términos"
+        ejercicio = "Resuelve: 3x - 7 = 2x + 5 (justifica cada paso)"
+    elif errores_fraccion > 0:
+        foco = "Operaciones con fracciones y mínimo común múltiplo"
+        ejercicio = "Despeja x: (x / 4) + (1 / 2) = 3"
+    else:
+        foco = "Consolidación de ecuaciones lineales con paréntesis"
+        ejercicio = "Despeja y: 2(y - 3) = 4y + 1"
 
-## ¿Qué sigue?
-- Validar etiquetas de error con un grupo piloto de estudiantes.
-- Incorporar un verificador simbólico de equivalencia algebraica.
-- Exportar un resumen de progreso en CSV o Markdown para el cuaderno de estudio.
+    return {
+        "probabilidad_refuerzo": round(prob_refuerzo, 3),
+        "foco_recomendado": foco,
+        "siguiente_ejercicio": ejercicio,
+    }
 
-## Agradecimientos
-Inspirado en el curso *Building AI* (University of Helsinki y Reaktor). Todo el código de demostración de este repositorio se publica bajo licencia abierta (por ejemplo, MIT) con atribución explícita.
+
+if __name__ == "__main__":
+    resultado = diagnosticar_estudiante(
+        errores_signo=2,
+        errores_fraccion=1,
+        intentos_sin_pista=3,
+        tiempo_prom_seg=75.0,
+    )
+    print("Diagnóstico:", resultado)
